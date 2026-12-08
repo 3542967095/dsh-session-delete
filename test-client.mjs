@@ -46,7 +46,15 @@ const document = {
 
 const registrations = new Map()
 const injections = []
+const TEST_SESSION = 'session-11111111-2222-4333-8444-555555555555'
+const sessionRows = {
+  [TEST_SESSION]: { id: TEST_SESSION, retainedBy: { mainView: 0 } },
+}
 const ctx = {
+  get(name) {
+    if (name !== 'sessions') return undefined
+    return { list: { getSnapshot: () => ({ byId: sessionRows }) } }
+  },
   locale: {
     getLocale: () => ({ active: { id: 'zh' } }),
     subscribe: () => () => {},
@@ -148,7 +156,7 @@ assert.match(JSON.stringify(footer.props), /回收站/)
 // Render the menu row and click it.
 let menuOpen = true
 const menuElement = menuRegistration.component({
-  sessionId: 'session-11111111-2222-4333-8444-555555555555',
+  sessionId: TEST_SESSION,
   displayTitle: '测试对话',
   useMenuOpenState: () => [menuOpen, (next) => { menuOpen = next }],
 })
@@ -177,11 +185,13 @@ const deleteRequest = requests.find((request) => request.url === '/api/session-d
 assert.ok(deleteRequest, 'delete request sent')
 assert.equal(deleteRequest.init.method, 'POST')
 assert.deepEqual(JSON.parse(deleteRequest.init.body), {
-  sessionId: 'session-11111111-2222-4333-8444-555555555555',
+  sessionId: TEST_SESSION,
   title: '测试对话',
 })
-await new Promise((resolve) => setTimeout(resolve, 250))
-assert.equal(reloads.length, 1, 'page reloads after a successful delete')
+// Simulate the Host's api-session/removed event removing the cached row.
+delete sessionRows[TEST_SESSION]
+await new Promise((resolve) => setTimeout(resolve, 900))
+assert.equal(reloads.length, 0, 'local removal does not reload the page')
 assert.equal(containers[0].unmounted, true, 'dialog root unmounts')
 
 console.log('client logic tests passed')
