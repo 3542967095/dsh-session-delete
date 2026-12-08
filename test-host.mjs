@@ -56,8 +56,11 @@ function fakeRegistry(workspaces = [], archived = [], pinned = []) {
 
 function fakeContext({ registry, live = false, agent = false, agentStatus = 'running' } = {}) {
   const detached = []
+  const events = []
   return {
     detached,
+    events,
+    emit: (name, payload) => events.push([name, payload]),
     logger: { warn: (message) => console.warn('[warn]', message) },
     get(name) {
       if (name === 'sessions') {
@@ -93,9 +96,11 @@ try {
     const { home, sessionDir, cacheDir } = await makeHome()
     process.env.DSH_HOME = home
     const registry = fakeRegistry([{ id: 'w1', sessionIds: [SESSION, SESSION_2] }], [SESSION], [SESSION])
-    const result = await deleteSession(fakeContext({ registry }), SESSION, '测试对话')
+    const deleteCtx = fakeContext({ registry })
+    const result = await deleteSession(deleteCtx, SESSION, '测试对话')
     assert.equal(result.sessionId, SESSION)
     assert.ok(result.entryId)
+    assert.ok(deleteCtx.events.some(([name, id]) => name === 'api-session/removed' && id === SESSION))
     assert.equal(existsSync(sessionDir), false)
     const trash = await listTrash()
     assert.equal(trash.entries.length, 1)
@@ -160,7 +165,6 @@ try {
     const idleCtx = fakeContext({ registry: fakeRegistry(), live: true, agent: true, agentStatus: 'idle' })
     const moved = await deleteSession(idleCtx, SESSION)
     assert.ok(moved.entryId)
-    assert.deepEqual(idleCtx.detached, ['detach'])
     assert.equal(existsSync(sessionDir), false)
     assert.equal((await listTrash()).entries.length, 1)
     await rm(home, { recursive: true, force: true })

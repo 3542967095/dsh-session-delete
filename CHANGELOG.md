@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.2
+
+- Deleting a conversation no longer reloads the whole page. The Host emits
+  `api-session/removed`, so the cached sidebar catalog drops the row in place;
+  if that event does not arrive, the client falls back to a reload after 800 ms.
+- Deleting the conversation currently shown in the main view still reloads, to
+  avoid leaving an empty/stale main view.
+- Restore still reloads, because re-adding a cold session to the catalog needs a
+  fresh list read.
+
 ## 1.1.1
 
 - Fixed the recycle-bin UI falling back to English after a restart: locale is read

@@ -101,7 +101,7 @@ DSH 原生只支持“归档”，不支持删除会话。这个插件补上了�
 
 ### 前置条件
 
-- DeepSeek Harness 桌面版（按 `0.2.1-rc.3` 的 Slot 与 `/api` 契约编写）；
+- DeepSeek Harness 桌面版（按 `0.2.2-rc.5` 的 Slot 与 `/api` 契约编写）；
 - 插件目录可写；
 - 默认 profile：`%USERPROFILE%\.dsh\profiles\desktop`。
 
@@ -182,7 +182,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 2. 点击红色 **删除**；
 3. 确认 **移入回收站**。
 
-对话从侧边栏消失，进入回收站。页面会自动刷新。
+对话从侧边栏消失，进入回收站。**页面不会整页刷新**：Host 发送 `api-session/removed`，侧边栏直接移除这一行；如果事件没有到达，客户端会在 800ms 后回退刷新。删除当前正在查看的对话时仍会刷新一次，避免主视图停留在已删除的会话。
 
 > 只有**正在运行（有进行中回合）**的对话不能删除。其它对话正在生成时，删除一个空闲对话不受影响；空闲但之前打开过的会话也可以直接移入回收站。
 
@@ -194,7 +194,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
    - **彻底删除**：点一次变为“确认彻底删除”，再点一次永久删除；
    - **清空回收站**：点一次变为“确认清空”，再点一次全部永久删除。
 
-恢复成功后页面自动刷新，对话重新出现在列表中。
+恢复成功后页面会刷新，对话重新出现在列表中（恢复是冷会话重新入列，需要重新读取完整列表）。
 
 ## 数据与安全
 
@@ -266,7 +266,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 点击删除
   → 校验 sessionId
   → 仅当该会话有进行中回合时拒绝（其它对话运行不受影响）
-  → 空闲但已打开时先 detach，释放持久化写句柄
+  → rename 遇占用时先 detach 空闲会话，释放写句柄后重试
   → 扫描 ~/.dsh/sessions/<project>/<sessionId>
   → 读取 Workspace 归属、置顶/归档状态
   → 创建 ~/.dsh/trash/session-delete/<entryId>/
@@ -274,7 +274,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
   → rename 投影缓存 → projcache/
   → 写 meta.json
   → 从 Workspace 移除引用
-  → 页面刷新
+  → Host 发送 api-session/removed，侧边栏局部移除该行
 ```
 
 ### 恢复流程
@@ -359,15 +359,17 @@ $node = "S:\Deepseek Harness\resources\runtime\primary-runtime\dependencies\node
 
 `test-host.mjs` 覆盖移入回收站、缓存搬运、恢复、彻底删除、清空、路径篡改拒绝、live/agent 拒绝、not-found。
 
-`test-client.mjs` 用桩替换 React/DOM，验证菜单/底部入口注册、确认框、请求体与成功刷新。
+`test-client.mjs` 用桩替换 React/DOM，验证菜单/底部入口注册、确认框、请求体与成功关闭。
 
 ## 已知限制
 
 - 回收站不会自动清理；清空后不可恢复。
 - 只有有进行中回合的对话不能删除；空闲对话随时可删。
+- 删除当前正在查看的对话仍会刷新一次；删除其它对话是局部移除。
+- 恢复仍会刷新一次，以便冷会话重新进入列表。
 - 如果原 Workspace 目录已不存在，恢复后可能无法自动挂回原 Workspace。
 - 搜索结果的“已归档恢复行”没有 “…” 菜单。
-- 按 DSH `0.2.1-rc.3` 的 Slot 与 `/api` 契约编写，升级大版本后可能需要适配。
+- 按 DSH `0.2.2-rc.5` 的 Slot 与 `/api` 契约编写，升级大版本后可能需要适配。
 - 子智能体（subagent）会话不会随主对话递归删除。
 
 ## License
