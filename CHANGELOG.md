@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.2
+
+- Restored outlined button boxes for recycle-bin and settings footer actions;
+  the wider modal now fits them on one row. The wider modal, adaptive height,
+  scrolling list, spacing fixes, and sidebar text actions remain.
+
+## 1.4.1
+
+- Recycle-bin/settings modals are now wider (720 px / viewport minus 32 px) and
+  grow vertically with the list up to two thirds of the DSH page height; the
+  list then scrolls.
+- Reduced the title-to-summary gap and increased the summary-to-list gap.
+- Recycle-bin footer actions are borderless text buttons (no button boxes).
+
 ## 1.4.0
 
 - Added automatic cleanup of old conversations: enabled by default, runs once per
