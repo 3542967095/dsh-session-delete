@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.4
+
+- The threshold value inside the stepper is now an editable bordered field
+  (`[ 30 天 ]` between the − / + buttons). Type a number directly, or use the
+  buttons; the value is validated as an integer from 1 to 3650 on save.
+
 ## 1.4.3
 
 - Changed the expiry-threshold control to a minus / value / plus stepper like
