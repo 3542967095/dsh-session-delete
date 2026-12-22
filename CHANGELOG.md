@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.4
+
+- Enlarged the multi-select checkboxes: 18 px in toolbars/recycle bin and 16 px
+  in sidebar rows.
+- Inset the sidebar multi-select action buttons from the edges with 16 px
+  horizontal bar padding; cancel and delete still align with the row edges.
+- Added Escape to cancel multi-select: in the sidebar it exits selection mode;
+  in the recycle bin it exits multi-select without closing the dialog.
+
 ## 1.3.3
 
 - Restyled the sidebar multi-select actions as borderless text buttons (option A):
