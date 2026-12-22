@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.4
+
+- Restoring from the recycle bin no longer reloads the whole page when the Host
+  can build a cold session summary. The Host reads the restored session through
+  `sessionQuery` and `sessionController.listState.summarizeCold`, returns it in
+  the restore response, and emits `api-session/added`; the client also calls
+  `handleSessionAdded(summary)` directly.
+- If the summary cannot be built or the row is still absent after 900 ms, the
+  client falls back to the previous reload.
+
 ## 1.1.3
 
 - Adapted the local refresh to DSH `0.3.0-rc.4`: the client now injects the

@@ -194,7 +194,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
    - **彻底删除**：点一次变为“确认彻底删除”，再点一次永久删除；
    - **清空回收站**：点一次变为“确认清空”，再点一次全部永久删除。
 
-恢复成功后页面会刷新，对话重新出现在列表中（恢复是冷会话重新入列，需要重新读取完整列表）。
+恢复成功后**不刷新页面**：Host 从 `sessionQuery` 读回恢复的会话，用 `sessionController.listState.summarizeCold()` 生成与冷列表一致的摘要，随恢复响应返回并发送 `api-session/added`；客户端调用 `handleSessionAdded(summary)` 把这一行插回侧边栏。摘要生成失败或 900ms 后行仍不存在时，才回退刷新。
 
 ## 数据与安全
 
@@ -287,7 +287,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
   → attachSession() 回原 Workspace
   → 尽量恢复置顶/归档状态
   → 删除回收站条目
-  → 页面刷新
+  → 生成冷摘要并发送 api-session/added，客户端局部插入该行
 ```
 
 ## 常见问题
@@ -366,7 +366,7 @@ $node = "S:\Deepseek Harness\resources\runtime\primary-runtime\dependencies\node
 - 回收站不会自动清理；清空后不可恢复。
 - 只有有进行中回合的对话不能删除；空闲对话随时可删。
 - 删除当前正在查看的对话仍会刷新一次；删除其它对话是局部移除。
-- 恢复仍会刷新一次，以便冷会话重新进入列表。
+- 恢复通常局部插入行；只有无法生成会话摘要或 900ms 后列表仍没有该行时才会回退刷新。
 - 如果原 Workspace 目录已不存在，恢复后可能无法自动挂回原 Workspace。
 - 搜索结果的“已归档恢复行”没有 “…” 菜单。
 - 按 DSH `0.3.0-rc.4` 的 Slot 与 `/api` 契约编写，升级大版本后可能需要适配。

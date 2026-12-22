@@ -198,6 +198,28 @@ try {
     await rm(home, { recursive: true, force: true })
   }
 
+  // 8. Restore returns the cold-list summary and publishes api-session/added.
+  {
+    const { home } = await makeHome()
+    process.env.DSH_HOME = home
+    const registry = fakeRegistry([{ id: 'w1', sessionIds: [SESSION] }])
+    const deleted = await deleteSession(fakeContext({ registry }), SESSION)
+    const base = fakeContext({ registry })
+    const summary = { sessionId: SESSION, updatedAt: 1, title: '恢复', formatStatus: 'current' }
+    const rich = {
+      ...base,
+      get(name) {
+        if (name === 'sessionQuery') return { listSessions: async () => [{ header: { id: SESSION } }] }
+        if (name === 'sessionController') return { listState: { summarizeCold: () => summary } }
+        return base.get(name)
+      },
+    }
+    const restored = await restoreSession(rich, deleted.entryId)
+    assert.equal(restored.summary?.sessionId, SESSION)
+    assert.ok(base.events.some(([name, payload]) => name === 'api-session/added' && payload === summary))
+    await rm(home, { recursive: true, force: true })
+  }
+
   console.log('host recycle-bin tests passed')
 } finally {
   if (previousHome === undefined) delete process.env.DSH_HOME
