@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.2
+
+- Fixed double-click while in sidebar multi-select mode reaching the row title's
+  rename handler. A capture-phase mousedown listener now blocks the row's
+  arm-rename, dblclick is swallowed, and a second click in the same double click
+  no longer toggles the selection back.
+
 ## 1.3.1
 
 - Fixed the new styles (flex alignment, full-width sidebar action bar, button
