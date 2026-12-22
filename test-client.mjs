@@ -50,10 +50,15 @@ const TEST_SESSION = 'session-11111111-2222-4333-8444-555555555555'
 const sessionRows = {
   [TEST_SESSION]: { id: TEST_SESSION, retainedBy: { mainView: 0 } },
 }
+const sessions = {
+  list: { getSnapshot: () => ({ byId: sessionRows }) },
+  handleSessionRemoved: (sessionId) => { delete sessionRows[sessionId] },
+}
 const ctx = {
+  sessions,
   get(name) {
     if (name !== 'sessions') return undefined
-    return { list: { getSnapshot: () => ({ byId: sessionRows }) } }
+    return sessions
   },
   locale: {
     getLocale: () => ({ active: { id: 'zh' } }),
@@ -134,7 +139,7 @@ vm.runInContext(source, sandbox)
 
 assert.equal(sandbox.definition.id, 'dsh-plugin-session-delete')
 const exportsObject = sandbox.definition.factory(fakeRequire)
-assert.deepEqual(JSON.parse(JSON.stringify(exportsObject.inject)), ['slots', 'locale'])
+assert.deepEqual(JSON.parse(JSON.stringify(exportsObject.inject)), ['slots', 'locale', 'sessions'])
 exportsObject.apply(ctx)
 
 // The client half must announce itself to the Host.
@@ -188,8 +193,7 @@ assert.deepEqual(JSON.parse(deleteRequest.init.body), {
   sessionId: TEST_SESSION,
   title: '测试对话',
 })
-// Simulate the Host's api-session/removed event removing the cached row.
-delete sessionRows[TEST_SESSION]
+// The client controller handler removes the cached row; no manual simulation.
 await new Promise((resolve) => setTimeout(resolve, 900))
 assert.equal(reloads.length, 0, 'local removal does not reload the page')
 assert.equal(containers[0].unmounted, true, 'dialog root unmounts')

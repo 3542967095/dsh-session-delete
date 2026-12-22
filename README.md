@@ -101,7 +101,7 @@ DSH 原生只支持“归档”，不支持删除会话。这个插件补上了�
 
 ### 前置条件
 
-- DeepSeek Harness 桌面版（按 `0.2.2-rc.5` 的 Slot 与 `/api` 契约编写）；
+- DeepSeek Harness 桌面版（按 `0.3.0-rc.4` 的 Slot 与 `/api` 契约编写）；
 - 插件目录可写；
 - 默认 profile：`%USERPROFILE%\.dsh\profiles\desktop`。
 
@@ -182,7 +182,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 2. 点击红色 **删除**；
 3. 确认 **移入回收站**。
 
-对话从侧边栏消失，进入回收站。**页面不会整页刷新**：Host 发送 `api-session/removed`，侧边栏直接移除这一行；如果事件没有到达，客户端会在 800ms 后回退刷新。删除当前正在查看的对话时仍会刷新一次，避免主视图停留在已删除的会话。
+对话从侧边栏消失，进入回收站。**页面不会整页刷新**：Host 发送 `api-session/removed`，客户端也会直接调用会话控制器的 `handleSessionRemoved(id)` 移除缓存行；两条路径都没生效时，客户端会在 800ms 后回退刷新。删除当前正在查看的对话时仍会刷新一次，避免主视图停留在已删除的会话。
 
 > 只有**正在运行（有进行中回合）**的对话不能删除。其它对话正在生成时，删除一个空闲对话不受影响；空闲但之前打开过的会话也可以直接移入回收站。
 
@@ -369,7 +369,7 @@ $node = "S:\Deepseek Harness\resources\runtime\primary-runtime\dependencies\node
 - 恢复仍会刷新一次，以便冷会话重新进入列表。
 - 如果原 Workspace 目录已不存在，恢复后可能无法自动挂回原 Workspace。
 - 搜索结果的“已归档恢复行”没有 “…” 菜单。
-- 按 DSH `0.2.2-rc.5` 的 Slot 与 `/api` 契约编写，升级大版本后可能需要适配。
+- 按 DSH `0.3.0-rc.4` 的 Slot 与 `/api` 契约编写，升级大版本后可能需要适配。
 - 子智能体（subagent）会话不会随主对话递归删除。
 
 ## License

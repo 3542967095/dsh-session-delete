@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.3
+
+- Adapted the local refresh to DSH `0.3.0-rc.4`: the client now injects the
+  `sessions` service explicitly and uses `ctx.sessions` instead of assuming
+  `ctx.get('sessions')` is available.
+- After a successful non-current delete the client also calls the session
+  controller's idempotent `handleSessionRemoved(sessionId)` directly, so the row
+  disappears even if the Host's `api-session/removed` forwarding changes. The
+  800 ms reload fallback remains if neither path removes it.
+
 ## 1.1.2
 
 - Deleting a conversation no longer reloads the whole page. The Host emits
