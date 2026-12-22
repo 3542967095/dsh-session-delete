@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.1
+
+- Fixed the new styles (flex alignment, full-width sidebar action bar, button
+  spacing) not taking effect after hot reload: the existing plugin `<style>`
+  is now updated on every bundle execution instead of being skipped.
+- Context menu: renamed “多选” to “批量操作”, added a separator below it via its
+  icon row, moved the delete row below the built-in archive row, and kept both
+  as separate sections.
+- Recycle bin: the multi-select header now shows the selected count plus the
+  selected entries’ total size; successful batch restore/purge exits multi mode
+  like conversation batch delete.
+
 ## 1.3.0
 
 - Added inline multi-select mode on the existing sidebar conversation list:

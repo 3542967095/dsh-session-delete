@@ -154,12 +154,8 @@ exportsObject.apply(ctx)
 // The client half must announce itself to the Host.
 assert.equal(requests[0]?.url, '/api/session-delete/ping')
 
-const menuRegistration = registrations.get('sidebar.workspaces.session.menu.item|session-delete')
 const footerRegistration = registrations.get('sidebar.footer.action|session-delete.trash')
-assert.ok(menuRegistration, 'menu row registered')
 assert.ok(footerRegistration, 'footer action registered')
-assert.equal(menuRegistration.options.id, 'session-delete')
-assert.equal(menuRegistration.options.order, 500)
 assert.equal(footerRegistration.options.id, 'session-delete.trash')
 const leadingRegistration = registrations.get('sidebar.session.row.leading|session-delete.select')
 assert.ok(leadingRegistration, 'inline row checkbox registered')
@@ -169,17 +165,16 @@ const footer = footerRegistration.component({ wide: true })
 assert.equal(footer.type, 'button')
 assert.match(JSON.stringify(footer.props), /回收站/)
 
-// Render the menu row and click it.
-let menuOpen = true
-const menuElement = menuRegistration.component({
-  sessionId: TEST_SESSION,
-  displayTitle: '测试对话',
-  useMenuOpenState: () => [menuOpen, (next) => { menuOpen = next }],
-})
-assert.equal(menuElement.type, 'MenuItemButton')
-assert.equal(menuElement.props.separatorBefore, true)
-menuElement.props.onSelect()
-assert.equal(menuOpen, false)
+// The context-menu delete action opens the same confirmation.
+const deleteProvider = menuProviders.find((provider) => provider.id === 'session-delete.delete')
+assert.ok(deleteProvider, 'delete context-menu provider registered')
+assert.equal(deleteProvider.order, 700)
+const [deleteMenuAction] = deleteProvider.resolve({ sessionId: TEST_SESSION, displayTitle: '测试对话' })
+assert.equal(deleteMenuAction.label, '删除')
+assert.equal(deleteMenuAction.danger, true)
+assert.equal(deleteMenuAction.separatorBefore, true)
+assert.equal(deleteMenuAction.afterContent, true)
+deleteMenuAction.run()
 assert.equal(containers.length, 1)
 
 // The dialog was rendered into its own root.
@@ -214,8 +209,8 @@ const menuProvider = menuProviders.find((provider) => provider.id === 'session-d
 assert.ok(menuProvider, 'context-menu provider registered')
 assert.equal(menuProvider.order, 50, 'multi-select is the top menu section')
 const [menuAction] = menuProvider.resolve({ sessionId: TEST_SESSION, displayTitle: '测试对话' })
-assert.equal(menuAction.label, '多选')
-assert.equal(menuAction.separatorBefore, true)
+assert.equal(menuAction.label, '批量操作')
+assert.equal(menuAction.icon.key, 'session-delete.batch')
 menuAction.run()
 
 // The fixed sidebar bar replaces the footer entry while mode is active.
