@@ -54,8 +54,17 @@ const sessions = {
   list: { getSnapshot: () => ({ byId: sessionRows }) },
   handleSessionRemoved: (sessionId) => { delete sessionRows[sessionId] },
 }
+const menuProviders = []
 const ctx = {
   sessions,
+  contextMenus: {
+    register(provider) {
+      menuProviders.push(provider)
+      return () => {}
+    },
+  },
+  uiWorkspace: { archiveSession: async () => {} },
+  effect(callback) { callback() },
   get(name) {
     if (name !== 'sessions') return undefined
     return sessions
@@ -70,7 +79,7 @@ const ctx = {
       callback()
     },
     register(options, component) {
-      registrations.set(options.name, { options, component })
+      registrations.set(`${options.name}|${options.id}`, { options, component })
       return () => {}
     },
   },
@@ -80,7 +89,7 @@ const fakeRequire = (name) => {
   if (name === 'react') {
     return {
       createElement: (type, props, ...children) => ({ type, props: { ...(props ?? {}), children } }),
-      useState: (initial) => [initial, () => {}],
+      useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
       useEffect: () => {},
     }
   }
@@ -139,19 +148,21 @@ vm.runInContext(source, sandbox)
 
 assert.equal(sandbox.definition.id, 'dsh-plugin-session-delete')
 const exportsObject = sandbox.definition.factory(fakeRequire)
-assert.deepEqual(JSON.parse(JSON.stringify(exportsObject.inject)), ['slots', 'locale'])
+assert.deepEqual(JSON.parse(JSON.stringify(exportsObject.inject)), ['contextMenus', 'slots', 'locale', 'uiWorkspace'])
 exportsObject.apply(ctx)
 
 // The client half must announce itself to the Host.
 assert.equal(requests[0]?.url, '/api/session-delete/ping')
 
-const menuRegistration = registrations.get('sidebar.workspaces.session.menu.item')
-const footerRegistration = registrations.get('sidebar.footer.action')
+const menuRegistration = registrations.get('sidebar.workspaces.session.menu.item|session-delete')
+const footerRegistration = registrations.get('sidebar.footer.action|session-delete.trash')
 assert.ok(menuRegistration, 'menu row registered')
 assert.ok(footerRegistration, 'footer action registered')
 assert.equal(menuRegistration.options.id, 'session-delete')
 assert.equal(menuRegistration.options.order, 500)
 assert.equal(footerRegistration.options.id, 'session-delete.trash')
+const leadingRegistration = registrations.get('sidebar.session.row.leading|session-delete.select')
+assert.ok(leadingRegistration, 'inline row checkbox registered')
 
 // The footer entry is the visible recycle-bin preview.
 const footer = footerRegistration.component({ wide: true })
@@ -197,5 +208,42 @@ assert.deepEqual(JSON.parse(deleteRequest.init.body), {
 await new Promise((resolve) => setTimeout(resolve, 900))
 assert.equal(reloads.length, 0, 'local removal does not reload the page')
 assert.equal(containers[0].unmounted, true, 'dialog root unmounts')
+
+// The top context-menu provider enters inline multi-select mode.
+const menuProvider = menuProviders.find((provider) => provider.id === 'session-delete.select')
+assert.ok(menuProvider, 'context-menu provider registered')
+assert.equal(menuProvider.order, 50, 'multi-select is the top menu section')
+const [menuAction] = menuProvider.resolve({ sessionId: TEST_SESSION, displayTitle: '测试对话' })
+assert.equal(menuAction.label, '多选')
+assert.equal(menuAction.separatorBefore, true)
+menuAction.run()
+
+// The fixed sidebar bar replaces the footer entry while mode is active.
+const actionBar = footerRegistration.component({ wide: true })
+const barElement = actionBar.type(actionBar.props)
+assert.equal(barElement.type, 'div')
+assert.match(JSON.stringify(barElement), /全选/)
+assert.match(JSON.stringify(barElement), /已选择 1 项/)
+assert.match(JSON.stringify(barElement), /归档/)
+assert.match(JSON.stringify(barElement), /取消/)
+
+// The leading slot renders the inline checkbox; clicking it toggles selection.
+const useSessionsStub = (selector) => selector({ ids: [TEST_SESSION], byId: sessionRows })
+const rowCheckbox = leadingRegistration.component({ sessionId: TEST_SESSION, useSessions: useSessionsStub })
+assert.equal(rowCheckbox.type, 'input')
+assert.equal(rowCheckbox.props.type, 'checkbox')
+assert.equal(rowCheckbox.props.checked, true)
+rowCheckbox.props.onChange()
+const rowCheckboxOff = leadingRegistration.component({ sessionId: TEST_SESSION, useSessions: useSessionsStub })
+assert.equal(rowCheckboxOff.props.checked, false)
+
+// The recycle-bin modal no longer carries the explanatory line.
+footer.props.onClick()
+const trashRoot = containers[containers.length - 1]
+const trashModal = trashRoot.rendered.type(trashRoot.rendered.props)
+assert.equal(trashModal.type, 'Modal')
+assert.equal(trashModal.props.title, '回收站')
+assert.equal(trashModal.props.description, undefined)
+assert.doesNotMatch(JSON.stringify(trashModal), /已删除的对话会暂时保留/)
 
 console.log('client logic tests passed')

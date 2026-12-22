@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.0
+
+- Added inline multi-select mode on the existing sidebar conversation list:
+  the top context-menu section “多选” enters the mode with that conversation
+  selected; row checkboxes, select-all, a live count, “取消”, “归档” and “删除”
+  appear in a fixed two-line sidebar bar. Clicking a row toggles selection
+  instead of opening it.
+- Added multi-select in the recycle bin: toggle “多选” to check entries inline,
+  with select-all and selected count + total size, then “恢复所选” or two-click
+  “彻底删除所选”. “取消” exits the mode without closing the dialog.
+- Restoring one or many entries no longer closes the recycle-bin dialog; it
+  stays open, updates the list/count, and shows a success/partial-failure notice.
+- Removed the explanatory line under the recycle-bin title.
+- Removed the obsolete “正在刷新页面…” wording from restore success messages.
+
 ## 1.2.0
 
 - Made the UI updates event-driven and upgrade-resistant: the client no longer
