@@ -116,7 +116,7 @@ DSH 原生只支持“归档”，不支持删除会话。这个插件补上了�
 
 ## 安装
 
-> **一键安装**：双击本目录的 `install.cmd`。本目录同时留有安装包 `session-delete-v1.4.5.zip`，说明见 `INSTALL.txt`；把 zip 发给别人后，对方解压到 `S:\DSH-Plugins\session-delete` 再双击 `install.cmd` 即可。
+> **一键安装**：双击本目录的 `install.cmd`。本目录同时留有安装包 `session-delete-v1.4.6.zip`，说明见 `INSTALL.txt`；把 zip 发给别人后，对方解压到 `S:\DSH-Plugins\session-delete` 再双击 `install.cmd` 即可。
 
 ### 前置条件
 

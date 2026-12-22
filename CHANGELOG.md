@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.6
+
+- Fixed the settings X / backdrop close returning to the recycle-bin list.
+  Settings now mounts in its own modal root and opening it disposes the
+  recycle-bin root, so X, Esc and outside-click all return directly to the DSH
+  main page. Saving settings reopens the recycle-bin list.
+
 ## 1.4.5
 
 - Settings footer: replaced `取消` with `恢复默认`, which fills the form with
