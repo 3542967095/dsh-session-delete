@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.5
+
+- Settings footer: replaced `取消` with `恢复默认`, which fills the form with
+  the default values (auto cleanup on, 30 days, last activity, skip pinned,
+  archived and blank); click `保存设置` to persist.
+- Clicking outside the settings or recycle-bin dialog (or its X / Esc) closes
+  the whole plugin overlay and returns directly to the DSH main page. Saving
+  settings still returns to the recycle-bin list.
+
 ## 1.4.4
 
 - The threshold value inside the stepper is now an editable bordered field
