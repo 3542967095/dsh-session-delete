@@ -9,11 +9,15 @@ import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
+  addExpiredConversations,
   deleteSession,
   emptyTrash,
+  isExpiredCandidate,
   listTrash,
   purgeSession,
+  readSettings,
   restoreSession,
+  saveSettings,
 } from './lib/index.js'
 
 const SESSION = 'session-11111111-2222-4333-8444-555555555555'
@@ -217,6 +221,107 @@ try {
     const restored = await restoreSession(rich, deleted.entryId)
     assert.equal(restored.summary?.sessionId, SESSION)
     assert.ok(base.events.some(([name, payload]) => name === 'api-session/added' && payload === summary))
+    await rm(home, { recursive: true, force: true })
+  }
+
+  // 9. Automatic-cleanup settings have safe defaults and persist validated values.
+  {
+    const { home } = await makeHome()
+    process.env.DSH_HOME = home
+    assert.deepEqual(await readSettings(), {
+      autoCleanup: true,
+      thresholdDays: 30,
+      basis: 'lastActivity',
+      skipPinned: true,
+      skipArchived: true,
+      skipBlank: true,
+    })
+    const saved = await saveSettings({
+      autoCleanup: false,
+      thresholdDays: 7,
+      basis: 'archiveCycle',
+      skipPinned: false,
+      skipArchived: false,
+      skipBlank: true,
+    })
+    assert.equal(saved.thresholdDays, 7)
+    assert.equal((await readSettings()).basis, 'archiveCycle')
+    await assert.rejects(() => saveSettings({ thresholdDays: 0 }), (error) => error.code === 'bad-settings')
+    await assert.rejects(() => saveSettings({ basis: 'createdAt' }), (error) => error.code === 'bad-settings')
+    await rm(home, { recursive: true, force: true })
+  }
+
+  // 10. Last-activity and archive-cycle rules honour every skip switch.
+  {
+    const { home } = await makeHome()
+    process.env.DSH_HOME = home
+    const now = 1_800_000_000_000
+    const old = now - 31 * 24 * 60 * 60 * 1000
+    const fresh = now - 29 * 24 * 60 * 60 * 1000
+    const registry = fakeRegistry([], [SESSION], [SESSION])
+    const base = fakeContext({ registry })
+    let running = false
+    const ctx = {
+      ...base,
+      get(name) {
+        if (name === 'agents') return { get: () => ({ status: running ? 'running' : 'idle' }) }
+        return base.get(name)
+      },
+    }
+    const defaults = {
+      autoCleanup: true, thresholdDays: 30, basis: 'lastActivity',
+      skipPinned: true, skipArchived: true, skipBlank: true,
+    }
+    const item = { sessionId: SESSION, title: 'old', updatedAt: old, blank: false, origin: undefined }
+    assert.equal(isExpiredCandidate(ctx, item, { ...defaults, skipPinned: false, skipArchived: false }, {}, now), true)
+    assert.equal(isExpiredCandidate(ctx, { ...item, updatedAt: fresh }, { ...defaults, skipPinned: false, skipArchived: false }, {}, now), false)
+    assert.equal(isExpiredCandidate(ctx, item, { ...defaults, skipPinned: false }, {}, now), false, 'archived skipped by default')
+    assert.equal(isExpiredCandidate(ctx, item, defaults, {}, now), false, 'pinned skipped')
+    assert.equal(isExpiredCandidate(ctx, { ...item, sessionId: SESSION_2, origin: 'subagent' }, { ...defaults, skipArchived: false }, {}, now), false)
+    assert.equal(isExpiredCandidate(ctx, { ...item, sessionId: SESSION_2, blank: true }, { ...defaults, skipArchived: false }, {}, now), false)
+    running = true
+    assert.equal(isExpiredCandidate(ctx, item, { ...defaults, skipPinned: false, skipArchived: false }, {}, now), false)
+    running = false
+    const archiveCtx = fakeContext({ registry: fakeRegistry([], [SESSION], []) })
+    assert.equal(isExpiredCandidate(archiveCtx, { ...item, updatedAt: now }, { ...defaults, basis: 'archiveCycle' }, { [SESSION]: old }, now), true)
+    assert.equal(isExpiredCandidate(archiveCtx, { ...item, updatedAt: now }, { ...defaults, basis: 'archiveCycle' }, { [SESSION]: fresh }, now), false)
+    assert.equal(isExpiredCandidate(archiveCtx, { ...item, sessionId: SESSION_2 }, { ...defaults, basis: 'archiveCycle' }, { [SESSION_2]: old }, now), false)
+    await rm(home, { recursive: true, force: true })
+  }
+
+  // 11. addExpiredConversations moves only the old eligible conversation.
+  {
+    const { home } = await makeHome()
+    process.env.DSH_HOME = home
+    const dir2 = join(home, 'sessions', '--D-project--', SESSION_2)
+    await mkdir(dir2, { recursive: true })
+    await writeFile(join(dir2, 'session.v4.jsonl.zstd'), 'y'.repeat(64))
+    await saveSettings({ thresholdDays: 30, basis: 'lastActivity', autoCleanup: true })
+    const now = Date.now()
+    const registry = fakeRegistry([{ id: 'w1', sessionIds: [SESSION, SESSION_2] }], [], [])
+    const base = fakeContext({ registry })
+    const summaries = {
+      [SESSION]: { sessionId: SESSION, updatedAt: now - 31 * 24 * 60 * 60 * 1000, blank: false },
+      [SESSION_2]: { sessionId: SESSION_2, updatedAt: now - 2 * 24 * 60 * 60 * 1000, blank: false },
+    }
+    const ctx = {
+      ...base,
+      get(name) {
+        if (name === 'sessionQuery') {
+          return { listSessions: async () => Object.keys(summaries).map((id) => ({ header: { id }, formatStatus: 'current' })) }
+        }
+        if (name === 'sessionController') {
+          return { listState: { summarizeCold: (record) => summaries[record.header.id] } }
+        }
+        return base.get(name)
+      },
+    }
+    const result = await addExpiredConversations(ctx)
+    assert.equal(result.added, 1)
+    assert.equal(result.failed, 0)
+    assert.equal((await listTrash()).entries.length, 1)
+    assert.equal(existsSync(join(home, 'sessions', '--D-project--', SESSION)), false)
+    assert.equal(existsSync(dir2), true)
     await rm(home, { recursive: true, force: true })
   }
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.4.0
+
+- Added automatic cleanup of old conversations: enabled by default, runs once per
+  DSH host process after startup, and only moves conversations to this plugin's
+  recoverable recycle bin (never purges). No startup notice; the recycle-bin
+  badge reflects the actual total.
+- Settings (left side of the recycle-bin footer): auto-cleanup switch, threshold
+  days (default 30, 1–3650), basis (`最后一次活动时间` default, or
+  `归档周期结束自动删除`), and skip switches for pinned / archived / blank
+  conversations (all default on). A `?` next to the auto-cleanup label explains
+  the once-per-process rule on hover.
+- Recycle bin footer: removed `关闭`, added `设置` at the left and `添加过期对话`
+  between `多选` and `清空回收站`. Manual add works even when startup cleanup is
+  disabled and keeps the dialog open with updated entries/count.
+- Archive-cycle basis: DSH only stores the archived-id set, so the plugin records
+  when a conversation is first observed archived under
+  `$DSH_HOME/session-delete/archive-times.json`; unarchiving clears it.
+- Recycle bin restyled as a lighter list (no heavy card frame) with the new footer.
+
 ## 1.3.5
 
 - Corrected the hit-area fix: restored the previous checkbox sizes and enlarged

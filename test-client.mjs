@@ -240,5 +240,16 @@ assert.equal(trashModal.type, 'Modal')
 assert.equal(trashModal.props.title, '回收站')
 assert.equal(trashModal.props.description, undefined)
 assert.doesNotMatch(JSON.stringify(trashModal), /已删除的对话会暂时保留/)
+const footerNodes = trashModal.props.footer
+assert.equal(footerNodes.length, 1)
+const footerWrapper = footerNodes[0]
+assert.equal(footerWrapper.type, 'div')
+const footerLeft = footerWrapper.props.children[0]
+const footerRight = footerWrapper.props.children[1]
+assert.match(JSON.stringify(footerLeft), /设置/)
+assert.doesNotMatch(JSON.stringify(footerWrapper), /关闭/)
+assert.match(JSON.stringify(footerRight), /多选/)
+assert.match(JSON.stringify(footerRight), /添加过期对话/)
+assert.match(JSON.stringify(footerRight), /清空回收站/)
 
 console.log('client logic tests passed')
