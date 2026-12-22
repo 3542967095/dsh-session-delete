@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.7
+
+- Settings close behavior: the X button (and Esc) reopens the recycle-bin list,
+  while clicking the backdrop outside the settings dialog disposes everything
+  and returns directly to the DSH main page. Saving still returns to the list.
+
 ## 1.4.6
 
 - Fixed the settings X / backdrop close returning to the recycle-bin list.
