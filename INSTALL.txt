@@ -1,0 +1,28 @@
+DSH Session Delete & Recycle Bin — 安装包说明
+
+【一键安装（本机）】
+  双击当前文件夹里的 install.cmd
+  或在 PowerShell 里执行：
+    powershell -ExecutionPolicy Bypass -File .\install.ps1
+
+  安装器会：
+    1. 在 %USERPROFILE%\.dsh\profiles\desktop\node_modules 建立指向本目录的 junction；
+    2. 在 profile 的 cordis.patch.yml 写入带 # >>> dsh-plugin:session-delete 的配置块；
+    3. 不把插件代码复制到 C 盘。
+  看到 “Installed” 后刷新 Harness（Ctrl+R）或重启即可。
+
+【分享给别人】
+  发送同目录下的安装包：session-delete-v1.2.0.zip
+  对方操作：
+    1. 解压 zip，得到 session-delete 文件夹；
+    2. 放到 S:\DSH-Plugins\session-delete（英文路径，安装目录之外）；
+    3. 双击里面的 install.cmd；
+    4. 刷新 Harness（Ctrl+R）或重启。
+  需要 Windows PowerShell，不需要 Node/pnpm，不需要编译。
+
+【一键卸载】
+  双击 uninstall.cmd
+  只删除配置块和 profile junction，插件目录和回收站数据保留。
+
+【当前安装包】
+  session-delete-v1.2.0.zip

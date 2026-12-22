@@ -99,6 +99,8 @@ DSH 原生只支持“归档”，不支持删除会话。这个插件补上了�
 
 ## 安装
 
+> **一键安装**：双击本目录的 `install.cmd`。本目录同时留有安装包 `session-delete-v1.2.0.zip`，说明见 `INSTALL.txt`；把 zip 发给别人后，对方解压到 `S:\DSH-Plugins\session-delete` 再双击 `install.cmd` 即可。
+
 ### 前置条件
 
 - DeepSeek Harness 桌面版（按 `0.3.0-rc.4` 的 Slot 与 `/api` 契约编写）；
@@ -182,7 +184,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 2. 点击红色 **删除**；
 3. 确认 **移入回收站**。
 
-对话从侧边栏消失，进入回收站。**页面不会整页刷新**：Host 发送 `api-session/removed`，客户端也会直接调用会话控制器的 `handleSessionRemoved(id)` 移除缓存行；两条路径都没生效时，客户端会在 800ms 后回退刷新。删除当前正在查看的对话时仍会刷新一次，避免主视图停留在已删除的会话。
+对话从侧边栏消失，进入回收站。**页面不会整页刷新**：Host 发送 `api-session/removed`，DSH 自己的客户端控制器收到后移除这一行；删除当前正在查看的对话也一样，不再 `location.reload()`。
 
 > 只有**正在运行（有进行中回合）**的对话不能删除。其它对话正在生成时，删除一个空闲对话不受影响；空闲但之前打开过的会话也可以直接移入回收站。
 
@@ -194,7 +196,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
    - **彻底删除**：点一次变为“确认彻底删除”，再点一次永久删除；
    - **清空回收站**：点一次变为“确认清空”，再点一次全部永久删除。
 
-恢复成功后**不刷新页面**：Host 从 `sessionQuery` 读回恢复的会话，用 `sessionController.listState.summarizeCold()` 生成与冷列表一致的摘要，随恢复响应返回并发送 `api-session/added`；客户端调用 `handleSessionAdded(summary)` 把这一行插回侧边栏。摘要生成失败或 900ms 后行仍不存在时，才回退刷新。
+恢复成功后**不刷新页面**：Host 从 `sessionQuery` 读回恢复的会话，用 `sessionController.listState.summarizeCold()` 生成与冷列表一致的摘要（查询暂未刷新时用回收站元数据生成最小摘要兜底），随恢复响应返回并发送 `api-session/added`；DSH 自己的客户端控制器收到事件后把这一行插回侧边栏。客户端不再调用任何私有的会话列表方法。
 
 ## 数据与安全
 
@@ -365,8 +367,8 @@ $node = "S:\Deepseek Harness\resources\runtime\primary-runtime\dependencies\node
 
 - 回收站不会自动清理；清空后不可恢复。
 - 只有有进行中回合的对话不能删除；空闲对话随时可删。
-- 删除当前正在查看的对话仍会刷新一次；删除其它对话是局部移除。
-- 恢复通常局部插入行；只有无法生成会话摘要或 900ms 后列表仍没有该行时才会回退刷新。
+- 删除/恢复都不再调用 `location.reload()`；列表更新完全依赖 DSH 的 `api-session/removed` / `api-session/added` 事件。
+- 恢复时的摘要优先来自 DSH 的冷列表逻辑，取不到时用回收站元数据兜底；摘要缺少标题等投影时，行会先用会话 id 显示，下次正常读取列表后补全。
 - 如果原 Workspace 目录已不存在，恢复后可能无法自动挂回原 Workspace。
 - 搜索结果的“已归档恢复行”没有 “…” 菜单。
 - 按 DSH `0.3.0-rc.4` 的 Slot 与 `/api` 契约编写，升级大版本后可能需要适配。

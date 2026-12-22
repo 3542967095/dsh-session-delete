@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0
+
+- Made the UI updates event-driven and upgrade-resistant: the client no longer
+  reads DSH's private session catalog, checks `retainedBy.mainView`, or calls
+  private controller methods.
+- Delete: the Host emits `api-session/removed`; DSH's own client drops the row.
+- Restore: the Host builds a cold summary (with a metadata fallback) and emits
+  `api-session/added`; DSH's own client inserts the row.
+- Removed every automatic `location.reload()` from the delete and restore flows,
+  including deleting the currently viewed conversation.
+- Plugin folder organization: management docs moved to `S:\DSH-Plugins\_docs\`;
+  each plugin now keeps its own installer zip and `INSTALL.txt`.
+
 ## 1.1.4
 
 - Restoring from the recycle bin no longer reloads the whole page when the Host

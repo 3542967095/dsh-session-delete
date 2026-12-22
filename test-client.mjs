@@ -139,7 +139,7 @@ vm.runInContext(source, sandbox)
 
 assert.equal(sandbox.definition.id, 'dsh-plugin-session-delete')
 const exportsObject = sandbox.definition.factory(fakeRequire)
-assert.deepEqual(JSON.parse(JSON.stringify(exportsObject.inject)), ['slots', 'locale', 'sessions'])
+assert.deepEqual(JSON.parse(JSON.stringify(exportsObject.inject)), ['slots', 'locale'])
 exportsObject.apply(ctx)
 
 // The client half must announce itself to the Host.
