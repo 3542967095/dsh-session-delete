@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.3
+
+- Restyled the sidebar multi-select actions as borderless text buttons (option A):
+  transparent background by default, subtle rounded hover only, muted cancel,
+  primary archive, danger-red delete, with the last action right-aligned to the
+  selected count.
+
 ## 1.3.2
 
 - Fixed double-click while in sidebar multi-select mode reaching the row title's
