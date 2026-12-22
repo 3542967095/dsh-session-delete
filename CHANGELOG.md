@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.5
+
+- Corrected the hit-area fix: restored the previous checkbox sizes and enlarged
+  the clickable areas of 取消/归档/删除 instead (each action now takes one third
+  of the bar width and at least 34 px height, while remaining borderless text
+  buttons). Escape and edge alignment are unchanged.
+
 ## 1.3.4
 
 - Enlarged the multi-select checkboxes: 18 px in toolbars/recycle bin and 16 px
