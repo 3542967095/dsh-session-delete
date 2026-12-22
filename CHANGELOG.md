@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.3
+
+- Changed the expiry-threshold control to a minus / value / plus stepper like
+  the supplied reference, with 34 px rounded-outline square buttons and the
+  value shown in days (for example `30 天`). Buttons clamp to 1–3650 days.
+
 ## 1.4.2
 
 - Restored outlined button boxes for recycle-bin and settings footer actions;
