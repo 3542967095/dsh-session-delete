@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.8
+
+- Centered the labels of all three sidebar batch-mode actions (`取消` / `归档` /
+  `删除`) inside their full clickable areas. The asymmetric left/right
+  alignment from 1.3.5 is removed.
+
 ## 1.4.7
 
 - Settings close behavior: the X button (and Esc) reopens the recycle-bin list,
